@@ -1,6 +1,6 @@
 ---
 title: "Bruno vs Postman: A Lightweight API Client Comparison for Git-Friendly Workflows"
-date: 2026-12-02T14:01:46+08:00
+date: 2026-12-04T14:04:41+08:00
 draft: false
 tags:
 
@@ -8,23 +8,19 @@ tags:
 
 # Bruno vs Postman: A Lightweight API Client Comparison for Git-Friendly Workflows
 
-Postman has been the default API client for most development teams for the better part of a decade. But a quiet shift has been underway since 2023, when a small open-source project called Bruno started showing up in developer discussions, GitHub stars, and "what are you using instead of Postman?" threads. The pitch was simple: collections stored as plain text files on your filesystem, designed from day one to be committed to Git.
+If you've ever tried to review a Postman collection in a pull request, you know the pain. What should be a simple diff of a URL and a header turns into a wall of JSON with reordered keys, regenerated IDs, and timestamps scattered throughout. The change you actually care about—one line—is buried somewhere in 400 lines of noise.
 
-That pitch matters more than it might sound. If you've ever tried to review a Postman collection in a pull request, you know the pain: a single JSON file, thousands of lines long, with a UUID-based structure that makes diffs nearly unreadable. Bruno's answer is to store each request as its own `.bru` file, which produces clean, human-readable diffs.
+That friction is exactly what Bruno was built to solve. Launched as an open-source, offline-first API client, Bruno stores every request as a plain-text `.bru` file on your local filesystem. The pitch is simple: your API collection lives in your repo, next to your code, and behaves like code. Postman, the long-dominant player in this space, has spent the last few years pushing its cloud workspace model—which is powerful, but not always what a team wants.
 
-This comparison looks at where each tool actually fits, what the tradeoffs are, and which one makes sense for your team.
+This comparison looks at where each tool fits, what the tradeoffs are, and which one makes sense for teams that treat their API collections as part of their source code.
 
-## The Core Difference: Where Your Collections Live
+## The Core Difference: Where Your Requests Actually Live
 
-Postman is a cloud-first product. Collections live in Postman's servers by default, synced across your account and workspace. You can export them as JSON, but the working copy is remote. Collaboration happens through Postman's workspace features, and version history is Postman's own, not Git's.
+The fundamental divergence is architectural, not cosmetic.
 
-Bruno is local-first. A collection is a folder on your disk. Each request is a separate file, each environment is a separate file, and the folder can be a Git repository like any other code. There's no account required to use the core app, and no cloud sync unless you opt into Bruno's paid collaboration features.
+**Postman** stores collections in its cloud (or in a local workspace, but the default and most fully featured experience is cloud-synced). You can export collections as JSON and check them into Git, but that's a manual, one-way workflow. The JSON format is verbose—a single request with a couple of headers can run 60–100 lines—and it includes metadata like unique IDs that churn on every save. Postman has improved this with its own Git integration and a "Postman Collections" format, but the underlying data model is still designed for the app first and the filesystem second.
 
-This single architectural decision cascades into everything else: how you review changes, how you resolve conflicts, how you onboard new developers, and how much you depend on a vendor's uptime.
-
-## What a Bruno Collection Looks Like on Disk
-
-A Bruno request file is small and readable:
+**Bruno** inverts this. Each request is a file:
 
 ```
 meta {
@@ -34,72 +30,73 @@ meta {
 }
 
 get {
-  url: {{baseUrl}}/users/{{userId}}
+  url: https://api.example.com/users/1
   body: none
-  auth: inherit
-}
-
-headers {
-  Accept: application/json
+  auth: none
 }
 ```
 
-Because each request is its own file, a pull request that adds one endpoint touches one small file. A pull request that changes an auth header shows up as a one-line diff. Compare that to a Postman collection export, where the same change might be buried in a 4,000-line JSON blob alongside regenerated IDs.
+That's it. It's readable, diffable, and stable. Because Bruno works offline by default and doesn't phone home with your request data, the collection directory is just another folder in your repo. Clone, branch, commit, merge—the standard Git workflow applies without ceremony.
 
-Bruno also supports a "OpenCollection" YAML format and can import Postman collections, OpenAPI specs, and Insomnia exports, so migration is not a rewrite.
+This matters more than it sounds. When API collections live in Git properly, they get code review. A teammate can see that you changed an endpoint's auth header or added a required query parameter, and they can comment on that specific line. With exported Postman JSON, reviewers tend to skip the diff entirely because it's unreadable.
 
-## Where Postman Still Wins
+## Feature Comparison at a Glance
 
-It would be misleading to frame this as a clean sweep. Postman is a mature, feature-dense platform, and several of its capabilities have no real equivalent in Bruno today.
+| Area | Bruno | Postman |
+|---|---|---|
+| Storage model | Local plain-text files (`.bru`) | Cloud workspace (JSON export optional) |
+| Offline use | Native, default | Limited in cloud mode |
+| Git workflow | First-class; collection *is* the repo | Manual export/import or paid Git integration |
+| Collaboration | Via Git (PRs, branches) | Real-time cloud sharing, comments |
+| Scripting | JavaScript (pre/post-request) | JavaScript (pre/post-request, more APIs) |
+| Environments | Plain-text env files | Cloud-synced environments with variables |
+| Test runner | CLI (`bru run`) | Newman (mature, widely used) |
+| Mock servers | Not built in | Yes |
+| API documentation | Basic | Strong (published docs, examples) |
+| Pricing | Free, open source (paid team tier optional) | Free tier; paid plans for teams |
+| Maturity | Younger, smaller ecosystem | 20M+ users, decade of development |
 
-**API governance and testing at scale.** Postman's collection runner, Newman CLI, and newer Postman CLI support scheduled runs, CI integration, and reporting that large QA organizations depend on. Bruno has a CLI (`bru`) and supports CI runs, but the surrounding reporting and scheduling ecosystem is thinner.
+## Where Bruno Wins
 
-**Mock servers and documentation portals.** Postman can generate mock servers and public documentation from a collection with a few clicks. Bruno's documentation and mocking story is more limited.
+**Git-native by design.** This is the headline, and it holds up. Because requests are text files, you get meaningful diffs, clean merges, and the ability to review API changes the same way you review code. For teams already living in GitHub or GitLab, this collapses two workflows into one.
 
-**Enterprise controls.** SSO, role-based access, audit logs, and private API networks are Postman enterprise features. Bruno's paid tiers add collaboration and some governance, but the enterprise surface area is smaller.
+**Lightweight footprint.** Bruno is an Electron app, so "lightweight" is relative—it's not a terminal tool. But it installs fast, launches quickly, and doesn't require an account. You can be sending requests within a minute of downloading it. No sign-in screen, no workspace setup wizard.
 
-**Breadth of protocol support.** Postman covers REST, GraphQL, WebSocket, gRPC, and SOAP in one client. Bruno supports the major protocols too, but Postman's coverage is broader and more battle-tested.
+**Offline and privacy-first.** Bruno doesn't sync your requests to a server by default. For teams working with internal APIs, regulated data, or air-gapped environments, that's a meaningful difference. Your collection is on disk, period.
 
-If your organization runs hundreds of scheduled API tests and publishes customer-facing API docs from the same collections, Postman's platform value is real.
+**Open source.** The core is MIT-licensed and on GitHub. You can audit it, fork it, and self-host the optional team features. That's a real consideration for organizations with procurement or compliance constraints.
 
-## Where Bruno Wins for Git-Friendly Workflows
+**No vendor lock-in on format.** The `.bru` format is plain text and the tool is open source, so if Bruno disappears tomorrow, your collection is still a folder of readable files.
 
-**Reviewable diffs.** This is the headline. Code review of API changes becomes possible in the same way code review of source changes is possible. Reviewers can see exactly what changed without opening a separate tool.
+## Where Postman Still Leads
 
-**No account required.** New developers clone the repo, open the collection folder, and start sending requests. No invitation flow, no seat license, no "wait for IT to provision your workspace."
+**Collaboration without Git.** Not every team wants to route API collections through pull requests. Postman's real-time workspace sharing, inline comments, and role-based access are genuinely useful for mixed teams where QA, product, and support need to poke at APIs without touching a repo. Bruno's collaboration story is essentially "use Git," which is elegant but assumes everyone is comfortable with it.
 
-**Branch-based environments.** Because environments are files, you can commit a `local.bru` environment with placeholder values and keep secrets out via `.gitignore`. Teams typically commit a `.env.example`-style template and gitignore the real values. Postman can do this with variable files and its vault, but the pattern is more natural in Bruno.
+**Ecosystem and maturity.** Postman has been around since 2012 and has accumulated a deep feature set: mock servers, API documentation publishing, monitors, a large public API network, and Newman, its battle-tested CLI runner. If you need scheduled monitoring or auto-generated public docs, Postman has it out of the box.
 
-**Secrets stay local.** API keys and tokens live in files on your machine, not in a vendor's cloud. For teams with strict data-handling requirements, that's often the deciding factor.
+**Testing and CI.** Newman is mature and widely documented. Bruno's `bru run` CLI works and integrates with CI pipelines, but it has fewer years of production hardening and a smaller body of community examples.
 
-**Offline by default.** Bruno works on a plane, on a locked-down network, or when the vendor has an outage, because there is no vendor in the request path.
+**Onboarding and familiarity.** Most developers have used Postman. The learning curve for a new hire is near zero. Bruno is simple, but it's still a new tool with a different mental model.
 
-**Open source.** Bruno's core is open source (MIT licensed), so you can inspect it, fork it, and self-host collaboration if needed.
+## The Practical Tradeoffs
 
-## Performance and Footprint
+A few things worth knowing before you switch:
 
-Postman is an Electron app with a substantial memory footprint; it's common to see it use several hundred megabytes of RAM with a large workspace open. Bruno is also built on Electron but is noticeably lighter, typically running in the low hundreds of megabytes. Neither is a terminal tool, so if you want maximum lightness you'd look at something like HTTPie or curl, but between the two, Bruno starts faster and idles lower.
-
-## Migration Practicalities
-
-Moving from Postman to Bruno is not a one-click process, but it's not painful either. Bruno imports Postman collections directly, preserving folder structure and most request settings. The friction points are usually:
-
-- **Scripts.** Postman's `pm.*` scripting API is extensive. Bruno has its own scripting model with `req` and `res` objects, and it provides compatibility shims, but complex pre-request and test scripts may need rewriting.
-- **Shared workspaces.** If your team relies on Postman's real-time collaboration, you'll be replacing that with Git workflows, which is the point, but it's a cultural change.
-- **Documentation.** If you publish docs from Postman, you'll need an alternative.
-
-A sensible approach is to migrate one active project first, run it for a sprint, and see whether the Git workflow delivers the review quality you expected.
+- **Migration is supported but imperfect.** Bruno can import Postman collections, and it handles most common cases. Complex scripts, certain auth flows, and deeply nested folder structures may need cleanup. Budget time for this if you have a large collection.
+- **Scripting parity is close, not exact.** Both use JavaScript for pre-request and test scripts, but Postman exposes a broader set of built-in APIs (`pm.*`). Bruno's scripting is capable but you may need to adjust some scripts.
+- **Secrets handling requires discipline.** Because Bruno files live in the repo, you must keep secrets in environment files that are gitignored—same as you'd handle `.env` for application code. Postman's cloud model centralizes secret management, which some teams prefer.
+- **The "lightweight" label is about workflow, not just size.** Bruno feels lighter because it removes the account, the sync, and the export step. The app itself is comparable in resource use to Postman.
 
 ## Which Should You Choose?
 
-There's no universal answer, but the decision tree is fairly clear.
+The decision comes down to how your team already works.
 
-Choose **Bruno** if your team already treats infrastructure as code, reviews API changes in pull requests, wants collections versioned alongside the services they test, and doesn't need a hosted documentation portal or enterprise SSO.
+**Choose Bruno if:** your team is Git-centric, you review code together, you want API collections versioned alongside services, you value offline/privacy defaults, or you're a small team that doesn't need cloud collaboration features. It's also a good fit for open-source projects where contributors should be able to submit API changes via PR.
 
-Choose **Postman** if you need scheduled test runs with reporting, published API docs, mock servers, enterprise access controls, or the broadest protocol coverage in a single client.
+**Choose Postman if:** you need real-time collaboration for non-engineers, scheduled monitors, published API docs, or a large existing collection with heavy scripting. The maturity and ecosystem are real advantages, and the free tier is generous.
 
-Many teams end up with both: Bruno for day-to-day development and Git-versioned collections, Postman or a CI-native tool for scheduled regression suites.
+**A hybrid is common and reasonable:** keep Bruno collections in the repo for the requests engineers actually run and review, and use Postman for exploratory testing or stakeholder-facing documentation. Nothing forces an either/or.
 
 ## The Takeaway
 
-Bruno's advantage isn't that it does more than Postman, because it doesn't. Its advantage is that it treats your API collection as source code, which makes API changes reviewable, portable, and independent of a vendor's cloud. For teams whose workflows already revolve around Git, that alignment removes real friction. For teams that depend on Postman's platform features, the switching cost is genuine and often not worth paying. The right question isn't which tool is better, but whether your API collections belong in Git, and if the answer is yes, Bruno was built for exactly that.
+Bruno and Postman solve overlapping problems with different philosophies. Postman is a collaboration platform that happens to store API requests; Bruno is a file-based API client that happens to have a GUI. For teams that treat their API definitions as code—reviewed in pull requests, versioned with the services they test—Bruno's Git-friendly design removes real friction that Postman's export workflow never fully solved. For teams that need cloud collaboration and a mature feature set, Postman remains the safer, more complete choice. The right answer depends less on which tool is "better" and more on whether your API collection belongs in a repo or a workspace.
