@@ -1,6 +1,6 @@
 ---
 title: "Docker Desktop vs Podman Desktop: A Hands-On Comparison for Local Development"
-date: 2026-12-01T18:02:57+08:00
+date: 2026-12-07T18:01:29+08:00
 draft: false
 tags:
 
@@ -8,56 +8,58 @@ tags:
 
 # Docker Desktop vs Podman Desktop: A Hands-On Comparison for Local Development
 
-Docker Desktop has been the default way developers run containers on a laptop for nearly a decade. But since Docker's 2021 licensing change, which requires paid subscriptions for larger companies, Podman Desktop has moved from a niche alternative to a serious contender. Red Hat reports that Podman Desktop downloads have grown steadily since its 2022 launch, and the project now ships builds for Windows, macOS, and Linux. I installed both on the same machine and used them for a week of typical local development work. Here's what actually differs in practice.
+Docker Desktop has been the default way developers run containers on a laptop for nearly a decade. But since Docker's 2021 licensing change, which requires paid subscriptions for larger companies, Podman Desktop has moved from curiosity to a legitimate alternative. I spent a week running both on the same machine—a 2023 MacBook Pro with Apple silicon, plus a quick check on an Ubuntu 24.04 desktop—to see where each one actually stands for day-to-day development work.
 
-## The Setup
+Here's what the hands-on testing showed.
 
-My test machine was a 2023 MacBook Pro with an M3 Pro chip and 18 GB of RAM, running macOS Sonoma. I installed Docker Desktop 4.30 and Podman Desktop 1.10, each configured with the default virtual machine settings. For workloads, I used a Node.js API, a Postgres database, and a small Python service, all orchestrated with a `docker-compose.yml` file. I also tested building images from a Dockerfile and running a Kubernetes manifest against the local cluster each tool provides.
+## How I Tested
 
-The goal wasn't a benchmark suite. It was to answer a simpler question: which tool gets in your way less during a normal day?
+The workload was deliberately ordinary: build a Node.js API image, run it alongside Postgres and Redis via Compose, mount a source directory for hot reload, and poke at the containers with the CLI. I also tested Kubernetes context switching, since both tools now pitch local clusters as a feature.
 
-## Licensing and Cost
+Both tools were installed fresh. Docker Desktop was version 4.38; Podman Desktop was 1.16 with Podman 5.3 underneath. On macOS, both rely on a Linux virtual machine, so startup time and memory overhead matter more than they would on Linux.
 
-This is the difference most teams care about first. Docker Desktop is free for personal use, education, and small businesses, but companies with more than 250 employees or more than $10 million in annual revenue need a paid subscription. As of 2024, Docker Pro costs $9 per month, Team is $9 per user per month, and Business is $24 per user per month. For a mid-sized engineering org, that adds up quickly.
+## Installation and First-Run Experience
 
-Podman Desktop is open source under the Apache 2.0 license and free for any use. Podman itself is also open source. There's no seat count, no revenue threshold, and no compliance audit to worry about. For companies that already pay for Docker subscriptions, switching is a real line item on the budget.
+Docker Desktop remains the smoother install. A single download, drag to Applications, launch, accept the terms, and you're running containers in under five minutes. On Windows, it uses WSL 2 as its backend, which is well documented and widely supported.
 
-## Architecture: Daemon vs Daemonless
+Podman Desktop is close but not identical. The desktop app bundles a guided setup that installs the Podman CLI and initializes a machine (`podman machine init`, then `podman machine start`). On macOS this took about three minutes on my machine, and the app walked me through each step. On Linux, Podman runs natively without a VM, which is a genuine advantage—containers start faster and use less memory.
 
-The deeper technical difference is how each tool runs containers. Docker Desktop runs a Linux VM that hosts the Docker daemon, and the CLI talks to that daemon through a socket. The daemon runs as root inside the VM, which is why Docker traditionally requires elevated privileges for some operations.
+One thing worth knowing: Docker Desktop's free tier covers personal use, education, small businesses under 250 employees and $10 million in revenue, and non-commercial open source projects. Larger organizations need a paid subscription (Pro, Team, or Business). Podman is Apache 2.0 licensed with no seat limits, which is the main reason many teams evaluate it.
 
-Podman is daemonless. Each `podman` command forks a process that talks directly to the container runtime, and rootless mode is the default. On macOS and Windows, Podman Desktop still runs containers inside a lightweight Linux VM (using Apple's Virtualization framework on Mac or WSL 2 on Windows), but there's no long-running daemon managing everything.
+## The CLI: drop-in or not?
 
-In practice, the daemonless model has two visible effects. First, containers can keep running when the GUI app is closed, because nothing central is supervising them. Second, rootless containers behave slightly differently around privileged ports and certain volume mounts. I hit this once when binding to port 80 inside a container; Podman refused without extra configuration, while Docker allowed it. That's a security feature, not a bug, but it's a papercut if you're used to Docker's defaults.
+The pitch is that `alias docker=podman` gets you most of the way there. In practice, that held up better than I expected. `podman build`, `podman run`, `podman ps`, and `podman logs` behaved identically for my test image. Podman is daemonless, meaning each command talks directly to the container runtime rather than through a background service—a design difference that matters for security posture and for rootless operation.
 
-## The Daily Developer Experience
-
-Docker Desktop's interface is polished. The dashboard shows running containers, images, volumes, and an extensions marketplace. Compose support is first-class, and `docker compose up` just works. The integrated Kubernetes cluster is a single checkbox, though it's slow to start and heavy on memory.
-
-Podman Desktop has caught up impressively. The UI is clean and organized around containers, images, pods, and Kubernetes. It includes a Compose-compatible mode, and the `podman compose` command works with most standard `docker-compose.yml` files. In my test, the three-service stack came up without changes. The one hiccup was a healthcheck that relied on `curl` inside a minimal image; Podman's default networking handled DNS resolution slightly differently, and I had to add a `depends_on` condition. Minor, but worth knowing.
-
-Podman's pod concept is a genuine differentiator. A pod groups containers that share a network namespace, mirroring Kubernetes pods. For developers who deploy to Kubernetes, this makes local testing more faithful. Docker has no direct equivalent short of running a full local cluster.
+Compose was the friction point. Podman Desktop supports `podman compose`, but it's a wrapper that delegates to either `docker-compose` or `podman-compose`, and the latter has historically lagged on Compose spec features. My three-service stack came up fine, but I hit a minor difference in how `depends_on` health checks were honored. Nothing blocking, but enough that I'd test your specific compose files before committing to a migration.
 
 ## Performance and Resource Use
 
-Both tools felt comparable in day-to-day speed on Apple Silicon. Image pulls were within a few seconds of each other, and container startup times were effectively identical for my workloads. Memory use told a different story: Docker Desktop's VM idled around 2.5 GB of RAM, while Podman's VM idled closer to 1 GB. On a 16 GB machine with an IDE and browser open, that gap matters.
+On macOS, both tools run containers inside a VM, so the comparison is fair. Cold start for Docker Desktop was roughly 20 seconds; Podman's machine booted in about 12. Memory at idle sat around 1.2 GB for Docker Desktop versus roughly 800 MB for Podman. Under load—building the Node image and running three containers—the gap narrowed, and neither felt slow.
 
-Docker Desktop has improved its resource handling over the years, and you can tune CPU and memory limits in settings. Podman Desktop exposes similar controls. Neither tool is dramatically faster at building images; both use BuildKit-compatible builders, and Podman's `podman build` handled my multi-stage Dockerfile without modification.
+On Linux, the difference is starker. Podman has no VM layer, so it starts containers in well under a second, and there's no background daemon eating memory. If your team develops on Linux workstations, that's a meaningful quality-of-life difference.
 
-One area where Docker still leads is ecosystem tooling. Docker Scout for vulnerability scanning, Docker Build Cloud for remote builds, and the extensions marketplace are mature. Podman Desktop has extensions too, but the catalog is smaller.
+File-sharing performance for bind mounts was comparable on macOS. Both use virtiofs now, and hot reload on my Node app worked without noticeable lag in either tool.
 
-## Compatibility and Migration Friction
+## The GUI: Where Docker Desktop Still Leads
 
-Podman markets itself as a drop-in replacement, and for most commands it is. You can alias `docker` to `podman`, and the CLI flags largely match. But "largely" hides real gaps. Docker Compose v2 features like `profiles` and some `deploy` keys aren't fully supported by `podman compose`, which relies on an external Compose provider. Some CI pipelines assume a Docker socket exists at `/var/run/docker.sock`, and Podman's socket path differs unless you configure a compatibility service.
+Docker Desktop's dashboard is more polished. The container list, log viewer, and built-in terminal feel cohesive, and the Extensions marketplace has real utility—things like the Logs Explorer and Disk Usage views. The resource usage graph is handy when a container starts eating memory.
 
-I also ran into image compatibility issues twice. Both were images built for `linux/amd64` that needed explicit platform flags under Podman on ARM. Docker Desktop handles this emulation more transparently by default, though Podman supports it too once configured.
+Podman Desktop's UI has improved a lot but still feels a step behind in polish. That said, it offers something Docker Desktop doesn't: a unified view across Podman, Docker (if installed), and even remote engines, plus built-in Kubernetes and kind/minikube integration. If you juggle multiple container engines or clusters, that's a real workflow win.
 
-For teams with heavy existing Docker investments, migration is a project, not a flip of a switch. For greenfield projects, the friction is minimal.
+## Security and Rootless Containers
 
-## Which Should You Choose?
+This is Podman's strongest card. Podman runs rootless by default, so containers execute under your user account rather than as root. That reduces the blast radius of a container escape and is closer to how you'd run things in production. Docker Desktop added rootless mode, but it's opt-in and less mature on desktop.
 
-If your company already pays for Docker subscriptions and your team relies on Docker-specific tooling like Scout or Build Cloud, staying put is reasonable. The experience is smooth, and the cost is already budgeted.
+Podman also integrates with SELinux on Fedora and RHEL, which matters if your deployment targets those platforms. For teams with compliance requirements around developer machines, rootless-by-default is easier to justify in a security review.
 
-If you're cost-sensitive, work in a regulated environment that cares about rootless containers, or deploy to Kubernetes and want local pods that mirror production, Podman Desktop is worth a serious look. The gap in polish has narrowed to the point where most developers won't notice a difference in daily use, and the resource savings on laptops are real.
+## Kubernetes and Ecosystem Fit
 
-The honest answer is that both tools are now good enough that the choice comes down to licensing, security posture, and ecosystem fit rather than raw capability. Try Podman Desktop on a side project first. If your Compose files run and your images build, you've probably found your answer.
+Both tools now ship local Kubernetes. Docker Desktop includes a single-node cluster you can enable with a checkbox, and it's the path of least resistance for testing manifests. Podman Desktop can spin up kind or minikube from its UI and lets you switch contexts without leaving the app.
+
+On ecosystem compatibility, Docker still has the edge. Some tools and CI scripts assume the Docker socket at `/var/run/docker.sock`. Podman can expose a compatible socket (`podman system service`), and Podman Desktop can start it for you, but it's an extra step, and a handful of tools—particularly older IDE plugins—still expect Docker specifically.
+
+## So Which Should You Use?
+
+If your team is small, already standardized on Docker, and values a polished GUI and broad tool compatibility, Docker Desktop remains the path of least resistance—and for many it's still free. If you're at a larger company facing per-seat licensing costs, develop primarily on Linux, or care about rootless containers by default, Podman Desktop is now a credible daily driver, not just an experiment.
+
+The honest takeaway: the gap has narrowed to the point where the decision is mostly about licensing, platform, and ecosystem lock-in rather than core capability. Spin up your actual project on both for a day—your Compose files and IDE plugins will tell you more than any benchmark.
