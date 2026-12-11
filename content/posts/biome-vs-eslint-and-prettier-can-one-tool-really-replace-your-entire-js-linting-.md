@@ -1,6 +1,6 @@
 ---
-title: "Biome vs ESLint and Prettier: Can One Tool Really Replace Your Entire JS Linting Stack"
-date: 2026-12-09T14:02:21+08:00
+title: "Biome vs ESLint and Prettier: Can One Tool Really Replace Your Entire JS Linting Stack?"
+date: 2026-12-11T18:03:14+08:00
 draft: false
 tags:
 
@@ -8,53 +8,57 @@ tags:
 
 # Biome vs ESLint and Prettier: Can One Tool Really Replace Your Entire JS Linting Stack?
 
-A few years ago, a typical JavaScript project needed at least three tools to keep code clean: ESLint to catch bugs, Prettier to format, and a handful of plugins to stop the two from fighting each other. That stack came with real overhead—`eslint-config-prettier`, `eslint-plugin-prettier`, dozens of transitive dependencies, and CI jobs that took longer than anyone wanted to admit.
+In early 2024, a small team of developers who had spent years building the Rome toolchain made a bet: that a single Rust binary could do the job of ESLint and Prettier combined, and do it fast enough to change how teams think about code quality tooling. That bet became Biome. Within months, the project was claiming formatting and linting runs in the low milliseconds—orders of magnitude faster than the JavaScript-based tools that have dominated the ecosystem for a decade.
 
-Biome entered the scene promising to collapse all of that into a single binary. Written in Rust, it bundles a linter and a formatter in one tool, aims for near drop-in compatibility with existing configs, and claims dramatic speed gains. The natural question follows: does it actually work as a full replacement, or is that pitch overselling what it delivers today?
+The pitch is compelling. One dependency instead of a dozen. One config file instead of two or three. No plugin compatibility matrix. No conflicting rules between your linter and your formatter. But "replacing your entire stack" is a big claim, and the answer, as with most things in developer tooling, is more nuanced than a marketing tagline suggests.
 
 ## What Biome actually is
 
-Biome started as a fork of Rome Tools after that project stalled, and it has since grown into one of the most active projects in the JavaScript tooling space. It ships as a single binary with no Node.js runtime requirement, which is the root of most of its performance story.
+Biome is a toolchain written in Rust that bundles a formatter and a linter into a single binary. It grew out of Rome, a project that ran out of funding and was forked and revived by the Biome team. The formatter aims for near-perfect parity with Prettier's output—the team tracks Prettier's test suite and reports high compatibility—while the linter reimplements many popular ESLint rules.
 
-The architecture matters here. ESLint and Prettier are both JavaScript programs, so analyzing a large codebase means parsing and traversing files through the JS engine itself. Biome parses source code with a Rust-based parser and runs its rules natively. On large repositories, the difference is not subtle—benchmarks published by the Biome team have shown linting and formatting finishing in a fraction of the time ESLint and Prettier take, and independent users have reported similar orders of magnitude on big monorepos.
+Because it's compiled to native code rather than run on Node.js, Biome avoids the startup and parsing overhead that makes ESLint feel sluggish on large codebases. The team has published benchmarks showing formatting and linting completing in a fraction of the time ESLint and Prettier take, though as with any benchmark, your mileage depends heavily on project size and configuration.
 
-Biome handles two jobs in one pass: `biome check` runs the linter and formatter together, so a single command both flags problems and rewrites files. That consolidation is the core of the "one tool" pitch.
+The appeal is architectural. ESLint and Prettier are two separate tools with two separate parsers, two config systems, and a long history of friction over overlapping responsibilities. Biome parses once, then runs both formatting and linting against the same syntax tree. That design eliminates a whole category of integration bugs.
 
-## Where the replacement claim holds up
+## Where Biome shines
 
-For a large share of everyday projects, Biome covers the ground that matters.
+**Speed is real.** On mid-sized projects, developers report Biome completing checks in the time it takes ESLint to warm up. This matters most in two places: pre-commit hooks and CI pipelines. A formatter that finishes in under a second encourages developers to run it constantly rather than waiting for a slow feedback loop.
 
-**Formatting is the strongest case.** Biome's formatter deliberately mimics Prettier's output. In most codebases, switching means running `biome format --write` and finding very few diffs. Teams that adopted Prettier mainly for consistency, not for its plugin ecosystem, will barely notice the change—except in speed.
+**Configuration is dramatically simpler.** A single `biome.json` replaces `.eslintrc`, `.prettierrc`, `.eslintignore`, `.prettierignore`, and the tangle of plugin configs. For teams that have spent hours debugging why Prettier and ESLint disagree about a line break, this consolidation is a genuine relief.
 
-**Core linting is solid.** Biome implements a broad set of rules across correctness, suspicious patterns, style, and complexity, with recommended defaults that catch real bugs. The rules are organized in groups and can be configured per-directory, which is more ergonomic than ESLint's flat config for many teams. It also understands TypeScript, JSX, and modern syntax out of the box.
+**No plugin ecosystem to manage.** ESLint's plugin architecture is powerful but fragile. Version mismatches between `eslint`, `@typescript-eslint`, and framework-specific plugins are a recurring source of broken installs. Biome ships its rules built in, so upgrades don't cascade through a dependency tree.
 
-**The dependency footprint shrinks dramatically.** A typical ESLint + Prettier setup pulls in hundreds of packages. Biome is one binary. For teams that have spent time debugging plugin version conflicts or `peerDependencies` mismatches, that simplification alone can justify a look.
+**Formatting parity is close enough for most teams.** Biome's formatter produces output that matches Prettier in the overwhelming majority of cases. Teams that adopt it typically accept minor differences rather than fight them.
 
-**Editor and CI integration is mature enough.** Official extensions exist for VS Code and other editors, and the CLI plays well with lint-staged, pre-commit hooks, and CI pipelines. Running `biome check --write` in a pre-commit hook is fast enough that developers stop noticing it.
+## Where the gaps show
 
-## Where it falls short
+Here's where the "replace everything" claim starts to strain.
 
-The honest answer to "can it replace everything" is: not yet, and possibly not ever for some teams.
+**The rule library is smaller.** ESLint's ecosystem includes thousands of rules across core and community plugins. Biome has implemented a substantial and growing set—covering correctness, style, and some framework-specific patterns—but it does not yet match the breadth of what's available through ESLint plugins. If your team relies on rules from `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `eslint-plugin-import`, or security-focused plugins, you need to check coverage carefully before migrating.
 
-**The plugin ecosystem is the big gap.** ESLint's strength is not its built-in rules—it is the thousands of plugins built on top of it. Rules from `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`, `eslint-plugin-import`, `typescript-eslint`, and framework-specific plugins like `eslint-plugin-vue` or `eslint-plugin-svelte` encode years of domain knowledge. Biome has been steadily adding equivalents—React hooks rules exist, and accessibility rules are in progress—but coverage is uneven, and some plugins have no direct counterpart. If your config depends heavily on a niche plugin, migration means losing those checks or keeping ESLint around for them.
+**Type-aware linting is limited.** Some of ESLint's most valuable rules—the ones that catch floating promises, unnecessary conditionals, and misused types—require TypeScript's type checker. This is exactly the kind of analysis that's expensive to run and hard to reimplement outside the TypeScript compiler. Biome's type-aware capabilities have been expanding, but teams that depend heavily on `@typescript-eslint`'s type-checked rules should verify that their critical rules are supported.
 
-**Type-aware linting is limited.** Rules that require full TypeScript type information—the kind `typescript-eslint` provides through the TypeScript compiler—are a major reason many teams adopted ESLint in the first place. Biome's type-aware analysis has been improving, but it does not yet match the depth of the compiler-backed approach. Projects that rely on rules like `no-floating-promises` or `no-misused-promises` need to check current support carefully before committing.
+**Custom rules require learning a new system.** Many organizations write their own ESLint rules to enforce internal conventions. Biome's plugin system is newer and less mature, so porting custom rules may mean rewriting them or waiting for capabilities to land.
 
-**Custom rules require a different path.** ESLint lets teams write their own rules in JavaScript, which is how many organizations encode internal conventions. Biome's plugin system is newer and more constrained; writing custom rules is possible but less flexible than ESLint's mature API. Teams with a library of homegrown rules face real migration work.
+**Ecosystem inertia is real.** Editor integrations, CI templates, IDE extensions, and years of institutional knowledge are built around ESLint and Prettier. Migration isn't just swapping a binary—it's retraining your team and updating every downstream tool that assumes ESLint's output format.
 
-**Formatting edge cases exist.** Biome's formatter aims for Prettier compatibility, but "aims for" is doing some work in that sentence. Most code formats identically; a minority of edge cases—certain comment placements, unusual JSX, some template literal scenarios—can differ. The practical fix is to reformat the whole codebase once during migration so the diff is contained to a single commit.
+## The practical migration question
 
-## A realistic migration path
+For teams considering the switch, the decision usually comes down to a few questions:
 
-The good news is that you do not have to choose all-or-nothing on day one.
+- **How many ESLint plugins do you actually depend on?** A project using only core rules and a couple of common TypeScript rules is a strong candidate. A project with fifteen plugins is not.
+- **Do you rely on type-aware rules?** If type-checked linting is central to your quality bar, test Biome's current coverage against your rule set before committing.
+- **How much custom tooling wraps your linter?** Custom rules, custom reporters, and CI integrations all add migration cost.
+- **How much does speed matter?** If slow pre-commit hooks or long CI runs are a pain point, Biome's performance advantage may justify the tradeoffs.
 
-1. **Start with formatting.** Replace Prettier with `biome format`, run it across the repo in one commit, and confirm the diff is acceptable. This is low-risk and immediately removes a dependency.
-2. **Move the linter incrementally.** Biome can run alongside ESLint during a transition. Enable Biome's recommended rules, then disable the ESLint rules they duplicate—the same pattern teams used when migrating from TSLint to ESLint.
-3. **Audit plugin dependencies first.** List every ESLint plugin in your config and check Biome's rule coverage for each. The plugins with no equivalent are your decision points.
-4. **Keep ESLint if you need it.** A hybrid setup—Biome for formatting and fast baseline linting, ESLint for type-aware and plugin-specific rules—is a legitimate end state, not a failure. It still cuts most of the toolchain complexity.
+A common middle path is adopting Biome for formatting first—where the risk is lowest and the speed win is immediate—while keeping ESLint for linting. This "hybrid" approach lets teams get comfortable with the tool without betting the whole stack on it.
 
-## The bottom line
+## The honest verdict
 
-Biome is not marketing hype. For many projects—especially those with conventional configs, no heavy plugin reliance, and a preference for speed—it can genuinely replace both ESLint and Prettier with a single, dramatically faster tool. The formatting story is close to seamless, and the built-in lint rules cover the majority of everyday needs.
+Biome is not yet a drop-in replacement for every JavaScript linting stack, and the team behind it doesn't seriously claim otherwise. What it is, is a genuinely compelling alternative for a large and growing share of projects—especially new ones, smaller codebases, and teams that value simplicity and speed over exhaustive rule coverage.
 
-But "replace your entire stack" overstates what it does today. ESLint's plugin ecosystem and type-aware linting remain unmatched, and teams that depend on them will find a full switch means giving up checks they care about. The practical answer is a hybrid: adopt Biome where it wins, keep ESLint where it still earns its place, and revisit the balance as Biome's coverage grows. That is less exciting than a one-tool future, but it is the choice that keeps your codebase both fast and well-checked.
+The framing that matters isn't "can it replace everything?" but "does it replace what you actually use?" For many teams, the answer is increasingly yes. For teams with deep plugin dependencies or heavy type-aware linting needs, the answer is "not yet, but watch this space."
+
+The broader signal is hard to ignore: the JavaScript tooling ecosystem is moving toward native, compiled tools, and Biome is one of the clearest examples of why. Whether or not you adopt it today, the pressure it puts on the incumbent stack to get faster and simpler benefits everyone.
+
+**The takeaway:** Biome can replace ESLint and Prettier for a meaningful and expanding set of projects, but "entire stack" is doing a lot of work in that sentence. Audit your actual rule and plugin dependencies, test the migration on a branch, and let your specific needs—not the benchmark numbers—make the call.
