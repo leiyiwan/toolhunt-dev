@@ -2,3 +2,6 @@ public/
 .DS_Store
 scripts/__pycache__/
 *.pyc
+# 本地凭证/部署脚本不跟踪（2026-12-07 泄漏清理）
+*.bak.*
+scripts/toolhunt-generate.sh
