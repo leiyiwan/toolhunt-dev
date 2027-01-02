@@ -1,6 +1,6 @@
 ---
 title: "Postman vs Insomnia vs Bruno: Which API Client Should You Use in 2025?"
-date: 2027-01-01T10:03:03+08:00
+date: 2027-01-02T14:03:45+08:00
 draft: false
 tags:
 
@@ -8,56 +8,55 @@ tags:
 
 # Postman vs Insomnia vs Bruno: Which API Client Should You Use in 2025?
 
-API clients have quietly become one of the most contested corners of the developer toolchain. Postman, the long-time default, reported more than 35 million developers on its platform in 2024. Insomnia, acquired by Kong in 2019, built a loyal following among developers who wanted something lighter. And Bruno, a relative newcomer that launched in 2022, has crossed 1 million downloads by positioning itself as the privacy-first, Git-native alternative.
+In 2023, Bruno arrived on the API client scene with a simple pitch: your collections are just files on your disk, not data locked inside someone else's cloud. Two years later, that pitch has resonated. Bruno has passed 30,000 GitHub stars, while Postman—the category's longtime default—has spent the same period navigating the fallout from a 2023 update that removed its offline Scratch Pad and pushed users toward cloud accounts. Insomnia, meanwhile, changed hands: Kong acquired it in 2019, and in 2024 the company retired the free Scratch Pad-style experience many developers relied on.
 
-The three tools now compete on very different terms. Postman is an enterprise platform. Insomnia is a focused client with strong plugin support. Bruno is an open-source project that treats your API collections like source code. Picking between them in 2025 comes down to how you work, where your data lives, and who signs the check.
+The result is a market that finally has real choice. Each of these three tools handles the basics—sending requests, organizing collections, managing environments, scripting tests—so the decision comes down to how you work, where your data lives, and who pays for what. Here's how they compare in 2025.
 
-## The landscape in 2025
+## The quick comparison
 
-All three tools do the basics well: send HTTP requests, organize them into collections, manage environments, and generate code snippets. The differences show up in three areas—data ownership, collaboration model, and pricing.
+| | **Postman** | **Insomnia** | **Bruno** |
+|---|---|---|---|
+| **Model** | Cloud-first SaaS with local agent | Cloud or local vault | Local-first, Git-native |
+| **Free tier** | Generous, cloud-synced | Free tier limited to 3 collections (cloud) | Fully free and open source |
+| **Paid plans** | Basic $14/user/mo, Professional $29/user/mo (annual) | Individual $5/user/mo, Team $12/user/mo (annual) | Paid tiers for team features; core is free |
+| **Open source** | No | No (source-available components) | Yes (MIT) |
+| **Git workflow** | Export/import, or paid version control | Limited | Native—collections are plain files |
+| **Best for** | Large teams, enterprise governance | Developers who want a polished local tool | Privacy-conscious teams and Git-centric workflows |
 
-Postman has expanded well beyond a desktop client. It now bundles API design, documentation, mock servers, automated testing, and monitoring into a cloud-connected workspace. That breadth is its strength and its cost. Free accounts get limited collection runs and collaboration features, while paid plans start around $14 per user per month and climb steeply for larger teams.
+## Postman: the ecosystem play
 
-Insomnia follows a similar cloud-first model under Kong's ownership. Its free tier is generous for solo developers, but team collaboration and advanced features sit behind paid plans. Insomnia's distinguishing feature remains its plugin ecosystem, which lets developers extend request handling, authentication, and templating in ways the other two tools don't match out of the box.
+Postman remains the most complete platform in the category, and for many teams that's the whole argument. Beyond the request builder, it offers a mock server, automated API test suites, monitoring, documentation publishing, and an API catalog—all connected. If your organization needs a single place where QA, backend, and frontend teams share collections and test runs, Postman is the path of least resistance.
 
-Bruno takes the opposite approach. It stores collections as plain-text files—`.bru` format—directly in your filesystem, so they live in the same Git repository as your code. There's no mandatory cloud account, no sync service, and no telemetry by default. The core client is open source, and a paid "Golden Edition" adds team features for organizations that want them.
+The 2023 Scratch Pad controversy matters less than it once did. Postman now offers a lightweight local workspace for users who want to work offline without a full account, and the free tier remains unusually generous: unlimited collections for up to three collaborators, with cloud sync included. The paid jump is where teams feel it—Basic at $14 per user per month and Professional at $29 (annual billing) add role-based access, more collaboration seats, and governance features.
 
-## Postman: the enterprise standard
+The trade-offs are structural. Postman's cloud-first design means your collections live on Postman's servers by default, which is a nonstarter in some regulated environments. Version control is workable but clunky—exporting collections to Git or paying for the built-in Git integration. And the app has grown heavy; long-time users regularly complain about startup times and resource use compared to lighter clients.
 
-If your team already uses Postman, you know why. Collections are easy to share, environments are well understood, and the ecosystem of integrations—CI pipelines, API documentation, monitoring—is mature. Postman's collection runner and Newman CLI make it straightforward to fold API tests into automated workflows, and its documentation generator can publish a public API reference from a collection in minutes.
+## Insomnia: the middle path, with caveats
 
-The trade-offs are real, though. Postman's free tier has tightened over the years, and features that used to be free—like some collaboration and collection run limits—now require paid seats. The desktop app also leans heavily on cloud sync, which raises questions for teams working with sensitive internal APIs or operating under strict data residency rules. Postman has responded with on-premises and enterprise options, but those come at enterprise prices.
+Insomnia has long been the developer's alternative—cleaner and faster than Postman, with strong support for GraphQL and gRPC alongside REST. Its plugin system and environment templating are genuinely good, and the request experience feels more focused than Postman's everything-and-the-kitchen-sink approach.
 
-For large organizations that need governance, role-based access, and a single source of truth for API documentation, Postman remains the safest bet. For smaller teams or individual developers, the cost and cloud dependency can feel heavy.
+The complication is licensing and pricing. Kong's 2024 changes narrowed the free experience: the free cloud plan is now capped at three collections, and the local Scratch Pad was retired, pushing users toward accounts or paid plans. Individual plans start around $5 per user per month, with Team at $12 (annual billing). That's cheaper than Postman, but it's a real shift from the free-for-everything tool many developers remember.
 
-## Insomnia: the developer's client
+Insomnia also sits awkwardly between the other two on data ownership. It supports local vaults and Git sync, but its core workflow still centers on Insomnia's own storage and account system. If your priority is "collections as files I fully control," Bruno does that more cleanly. If your priority is a polished GUI with strong protocol support, Insomnia still delivers. Just go in knowing the free tier is no longer what it was.
 
-Insomnia's appeal has always been its focus. The interface is cleaner than Postman's, the request workflow is fast, and the plugin system is genuinely powerful. Need custom authentication flows, dynamic request signing, or integration with an internal secrets store? Insomnia's plugin API lets you build it.
+## Bruno: the local-first challenger
 
-Kong's stewardship has added enterprise features like scratchpad-free cloud sync and team workspaces, but it has also nudged the product toward a paid model. The free tier still covers most solo use cases, including GraphQL and gRPC support, which is more than some competitors offer at that price.
+Bruno's defining feature is architectural: a collection is a folder of plain-text files (`.bru` format), so you commit it to Git, review changes in pull requests, and share it like any other code. There's no cloud account required, no sync service in the middle, and no proprietary export format. For teams already living in Git, this is a genuinely better workflow—diffs are readable, merge conflicts are manageable, and onboarding a new developer means cloning a repo.
 
-The main knock against Insomnia is direction. Some long-time users have grumbled about UI changes and the shift toward cloud-first workflows, and the plugin ecosystem—while capable—requires more maintenance than built-in features. If you value extensibility and don't mind a cloud account, Insomnia is a strong middle ground. If you want zero cloud dependency, it isn't the right fit.
+The trade-offs are real but narrowing. Bruno's ecosystem is younger: fewer integrations, a smaller plugin community, and a UI that, while clean, lacks Postman's depth in areas like mock servers and monitoring. Team collaboration features (shared environments, role management) are newer and less mature. And while the core app is free and MIT-licensed, advanced team functionality sits behind paid tiers.
 
-## Bruno: the Git-native challenger
-
-Bruno's pitch is simple: your API collections are files, and files belong in version control. Every request is a readable `.bru` file you can diff, review, and merge like any other code. There's no proprietary cloud format, no account required, and the client works fully offline.
-
-That model has real advantages for teams already living in Git. API changes go through pull requests. Collections travel with the codebase. Secrets stay in environment files that never leave your machine. For developers who were uncomfortable with Postman's cloud sync or Insomnia's account requirements, Bruno feels like a return to first principles.
-
-Bruno isn't as polished as the incumbents. The feature set is narrower—fewer integrations, a smaller plugin ecosystem, and less mature collaboration tooling for large teams. The project is open source and actively developed, but it's younger, and some enterprise features sit behind the paid Golden Edition. For solo developers, small teams, and open-source projects, though, Bruno covers the essentials with a workflow that many find more natural than cloud dashboards.
+For individual developers, small teams, and privacy-sensitive organizations—or anyone who has ever been burned by a SaaS vendor changing its free tier—Bruno is the most defensible choice in 2025. It's also the only one of the three where "open source" isn't a marketing footnote.
 
 ## How to choose
 
-The decision usually comes down to a few questions:
+**Pick Postman if** you're on a larger team that needs governance, shared test automation, monitoring, and documentation in one platform—and the per-seat cost is justified by the workflow it replaces.
 
-**Does your organization require cloud collaboration and governance?** Postman is the most complete answer, with the deepest enterprise feature set and the widest integration surface. Budget for paid seats.
+**Pick Insomnia if** you want a fast, polished client with excellent GraphQL/gRPC support and don't mind paying a modest fee for the full experience.
 
-**Do you need deep customization and a fast, focused client?** Insomnia's plugin system and clean interface make it a strong choice for developers who want to extend their tooling. Accept the cloud account requirement.
+**Pick Bruno if** you want your API collections versioned in Git, you're uncomfortable with cloud-hosted request data, or you simply refuse to pay per seat for what is fundamentally a file-based workflow.
 
-**Do you want collections in Git with no cloud dependency?** Bruno is the clear pick. It's open source, offline-first, and designed around version control. Just verify that its feature set covers your needs—especially if you rely on advanced testing or team collaboration.
-
-A few practical notes: all three support importing and exporting common formats like OpenAPI and Postman collections, so switching isn't as painful as it once was. Many teams run more than one client—Bruno for day-to-day development, Postman for shared documentation and monitoring. There's no rule that says you have to pick exactly one.
+One practical note: these tools aren't mutually exclusive. Many teams keep Postman for org-wide monitoring while individual developers use Bruno or Insomnia locally. Collections can be migrated between them, though not losslessly—scripts and environment variables usually need cleanup.
 
 ## The bottom line
 
-Postman remains the enterprise default, Insomnia the extensible middle ground, and Bruno the Git-native challenger. In 2025, the right choice depends less on which tool has the most features and more on where you want your API collections to live and how your team collaborates. If cloud sync and governance matter, pay for Postman. If you want a fast client you can extend, try Insomnia. If you believe API collections are code, Bruno is built for you.
+The API client market has split along a clear line: platforms versus files. Postman is the platform—powerful, collaborative, and priced accordingly. Bruno is the file-based future—open, Git-native, and free at its core. Insomnia sits in between, still capable but no longer the obvious free alternative it once was. In 2025, the right question isn't which tool is best; it's whether you want your API workspace to be a service you subscribe to or a repository you own. Answer that, and the choice makes itself.
