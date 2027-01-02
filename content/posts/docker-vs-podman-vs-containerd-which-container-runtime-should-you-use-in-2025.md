@@ -1,6 +1,6 @@
 ---
-title: "Docker vs Podman vs containerd: Which Container Runtime Should You Use in 2025"
-date: 2026-12-19T18:04:20+08:00
+title: "Docker vs Podman vs containerd: Which Container Runtime Should You Use in 2025?"
+date: 2027-01-02T18:03:56+08:00
 draft: false
 tags:
 
@@ -8,101 +8,109 @@ tags:
 
 # Docker vs Podman vs containerd: Which Container Runtime Should You Use in 2025?
 
-A 2024 survey by the Cloud Native Computing Foundation found that Kubernetes had become the de facto container orchestrator for most organizations, but the runtime sitting underneath it varies far more than you might expect. In production clusters, containerd handles the heavy lifting. On developer laptops, Docker Desktop still dominates. And in regulated industries, Podman is quietly gaining ground thanks to its daemonless, rootless design.
+A survey of more than 1,000 respondents published by the Cloud Native Computing Foundation in 2024 found that Docker remains the most widely used container tooling, but containerd and Podman keep gaining ground—particularly in Kubernetes clusters and regulated environments. That split tells you something important: there is no single "best" container runtime in 2025. There is only the right runtime for your workload, your security posture, and your team's habits.
 
-The "which container runtime" question has become more nuanced than it was five years ago. Docker, Podman, and containerd are no longer interchangeable substitutes — they occupy different layers of the stack and serve different audiences. Here's a clear-eyed look at where each one fits in 2025.
+This guide breaks down how Docker, Podman, and containerd actually differ, where each one shines, and how to decide.
 
-## Setting the Record Straight: Runtimes vs. Engines
+## First, Untangle the Terminology
 
-Before comparing, it's worth untangling terminology, because much of the online debate conflates different things.
+People often compare these three as if they are the same category of software. They aren't, quite.
 
-**containerd** is a low-level container runtime. It manages the full container lifecycle — image pulling, container execution, storage, and networking — and it's designed to be embedded in larger systems. It's a CNCF graduated project and the default runtime for Kubernetes since version 1.24, when the dockershim shim was removed.
+- **containerd** is a low-level container runtime. It handles the mechanics: pulling images, managing container lifecycles, and supervising processes. It's a CNCF graduated project and the default runtime inside Kubernetes since the project dropped Docker's `dockershim` integration in 2022.
+- **Docker** is a full platform built on top of containerd (since Docker 1.11, way back in 2016). It includes the CLI, the `dockerd` daemon, Docker Compose, BuildKit for image builds, and Docker Desktop.
+- **Podman** is a daemonless, rootless-first container engine from Red Hat. It speaks the same CLI syntax as Docker for most commands and can run containers and pods without a long-running background daemon.
 
-**Docker** is a full platform: a CLI, a daemon (dockerd), the Docker Engine API, Docker Desktop, Docker Compose, and Docker Hub. Modern Docker Engine uses containerd under the hood, so at the lowest level, Docker and containerd are not rivals — Docker is a user-facing layer on top of containerd.
+So when someone asks "Docker vs. containerd," they're really asking whether you need the full developer platform or just the engine underneath. And "Docker vs. Podman" is closer to a true apples-to-apples comparison.
 
-**Podman** is a daemonless container engine that aims to be a drop-in replacement for the Docker CLI. It uses runc (or crun) directly, supports rootless containers natively, and can run pods — groups of containers sharing namespaces — without Kubernetes.
+## Docker: Still the Default for Developer Workflows
 
-So the real question isn't "which is fastest" — it's "which abstraction level matches your workflow?"
+Docker's biggest advantage in 2025 is inertia—and that's not a criticism. It's the tool most tutorials assume, the one most developers learned first, and the one with the smoothest local development experience.
 
-## Docker in 2025: Still the Default for Developers
+**Strengths:**
 
-Docker remains the most widely used container tool, and for good reason. The developer experience is polished: `docker build`, `docker run`, `docker compose up` — the commands are muscle memory for millions of engineers. Docker Compose alone justifies keeping Docker around for local multi-service development.
+- **Ecosystem and documentation.** Search for any "how to containerize X" question and the answer is almost certainly Docker-based. That lowers onboarding costs.
+- **Docker Compose.** Multi-container local development remains Docker's killer feature. Compose v2 is mature, and `docker compose up` is still the fastest path from a repo to a running stack.
+- **BuildKit.** Docker's image builder is fast, supports multi-stage builds, caching, and multi-platform output, and is now the de facto standard for building images.
+- **Docker Desktop.** For Mac and Windows developers, it bundles a VM, Kubernetes integration, and volume management in one installer.
 
-The 2024 changes to Docker Desktop licensing matter here. Docker Desktop remains free for small businesses (fewer than 250 employees and less than $10 million in annual revenue), personal use, education, and open source. Larger companies need a paid subscription — a detail that has pushed some teams toward alternatives. Docker Engine (the CLI and daemon for Linux) remains open source under Apache 2.0.
+**Trade-offs:**
 
-Docker's strengths in 2025:
+- **The daemon.** `dockerd` runs as root by default. That's a meaningful attack surface, and it's the reason Podman exists.
+- **Licensing.** Docker Desktop requires a paid subscription for larger companies (more than 250 employees or more than $10 million in annual revenue). This pushed many organizations to evaluate alternatives.
+- **Overhead.** For production servers that only need to run containers, the full Docker stack is more than necessary.
 
-- **Best-in-class developer experience** with Docker Desktop, Compose, and BuildKit
-- **Docker Hub** as the default image registry, with pull limits that matter for CI/CD
-- **Broad ecosystem support** — nearly every tutorial, CI template, and tool assumes Docker
-- **Docker Scout** for supply chain security and image analysis
+## Podman: Daemonless, Rootless, and Docker-Compatible
 
-Docker's weaknesses:
+Podman's pitch is simple: keep the Docker CLI experience, drop the root daemon. It runs containers as ordinary user processes, which means no privileged background service to compromise.
 
-- The daemon runs as root by default, which is a security consideration
-- Docker Desktop licensing costs for larger organizations
-- Heavier footprint than containerd for production workloads
+**Strengths:**
 
-## Podman in 2025: The Rootless Contender
+- **Rootless by default.** Podman was designed around rootless containers from the start. In security-sensitive environments—finance, healthcare, government—this is often the deciding factor.
+- **Pods.** Podman natively manages pods (groups of containers sharing network and IPC namespaces), mirroring Kubernetes concepts without requiring Kubernetes.
+- **Systemd integration.** `podman generate systemd` and Quadlet let you manage containers as standard systemd services, which fits Linux administration workflows well.
+- **Docker compatibility.** Most `docker` commands work with `podman` swapped in. The `podman-docker` package even provides a `docker` alias.
+- **No licensing concerns.** Podman is fully open source under Apache 2.0, with no commercial tier.
 
-Podman (from Red Hat) has matured from a curiosity into a serious option. Its core pitch is simple: no daemon, no root required by default, and Docker-compatible CLI commands. If you type `alias docker=podman`, most workflows just work.
+**Trade-offs:**
 
-The daemonless architecture has real operational benefits. There's no long-running root process to compromise, and containers can run under regular user accounts using user namespaces. For security-conscious teams — particularly in finance, government, and healthcare — this is a meaningful advantage.
+- **Compose support is good but not identical.** `podman-compose` and Podman's native Compose support have improved, but edge cases remain, especially with complex Compose files.
+- **Docker Desktop's polish is missing.** On macOS and Windows, Podman Desktop is a solid alternative but less mature than Docker Desktop.
+- **Some ecosystem tools assume Docker.** CI pipelines and third-party scripts occasionally hardcode Docker socket paths or `dockerd` behaviors.
 
-Podman also handles pods natively via `podman pod`, and it integrates with systemd through Quadlet (introduced in Podman 4.4), letting you define containers as systemd units. That makes Podman a credible choice for running containers on bare-metal servers without Kubernetes.
+## containerd: The Production Workhorse
 
-Podman's strengths in 2025:
+If you're running Kubernetes, you're almost certainly using containerd already—directly or via a shim. It's the runtime that does the actual work in most clusters, and it's also used by Docker itself.
 
-- **Rootless by default**, reducing attack surface
-- **Daemonless** — no central process to manage or secure
-- **Docker CLI compatibility** for most commands
-- **Podman Desktop** provides a GUI and Kubernetes integration
-- **Quadlet/systemd integration** for production Linux hosts
+**Strengths:**
 
-Podman's weaknesses:
+- **Minimal and focused.** containerd does one job: run containers reliably. It's lightweight, stable, and designed for production.
+- **Kubernetes native.** The CRI (Container Runtime Interface) plugin is built in. No extra layers needed.
+- **Performance.** Lower overhead than a full Docker daemon, with faster container startup in high-density environments.
+- **Strong ecosystem.** Used by major cloud providers and distributions; well-supported by tools like `nerdctl`, which provides a Docker-like CLI for containerd.
 
-- **Docker Compose compatibility** is good via `podman-compose` or the Compose provider, but edge cases remain
-- **Smaller ecosystem** — some tools still assume a Docker socket
-- **Docker Desktop's polish** (file sharing on macOS/Windows, networking) is hard to match; Podman Desktop is catching up but isn't identical
+**Trade-offs:**
 
-## containerd in 2025: The Production Workhorse
+- **Not a developer tool.** containerd has no built-in image builder (you'd use BuildKit or `buildah` separately) and no Compose equivalent. It expects an orchestrator or a separate CLI layer.
+- **Steeper learning curve.** The `ctr` CLI is not intuitive. Most people use `nerdctl` or `crictl` instead.
+- **Not for laptops.** Running containerd directly on a developer machine makes little sense unless you're debugging cluster behavior.
 
-If you run Kubernetes, you almost certainly run containerd — whether you know it or not. EKS, GKE, AKS, and most self-managed clusters use it as the container runtime. It's also the runtime inside Docker Engine.
+## How They Fit Together
 
-containerd's design philosophy is minimalism and embeddability. It exposes a gRPC API, handles image distribution via OCI-compliant registries, manages snapshots and storage, and delegates actual container execution to runc or another OCI runtime. It does one job and does it well.
+A useful mental model:
 
-For platform teams, containerd offers:
+- **containerd** is the engine.
+- **Docker** is the engine plus a developer platform (CLI, Compose, BuildKit, Desktop).
+- **Podman** is an alternative engine with a Docker-compatible CLI and no daemon.
 
-- **Stability and performance** at scale — it's battle-tested across millions of nodes
-- **A clean API** for building custom tooling (the `ctr` CLI and `nerdctl` are useful for debugging)
-- **CNCF graduated status** and broad vendor support
+In practice, many organizations run containerd in production Kubernetes clusters while developers use Docker or Podman locally. That's not inconsistency—it's appropriate tooling for different jobs.
 
-containerd's weaknesses:
+## Choosing in 2025: A Practical Decision Guide
 
-- **Not a developer tool** — the CLI is unfriendly, and there's no built-in Compose equivalent
-- **Requires orchestration** to be useful; running standalone containers with containerd is possible but awkward
-- **No image build capability** — you need BuildKit or another builder
+**Choose Docker if:**
+- Your team is already productive with it and licensing isn't an issue.
+- You rely heavily on Docker Compose for local development.
+- You want the broadest ecosystem support and the least friction onboarding new developers.
+- You're on macOS or Windows and value Docker Desktop's integrated experience.
 
-## How to Choose in 2025
+**Choose Podman if:**
+- Rootless containers are a hard requirement.
+- You're on Linux servers and want systemd-native container management.
+- Docker Desktop licensing costs are a concern.
+- You want Kubernetes-style pods without running Kubernetes.
+- You're standardizing on Red Hat Enterprise Linux or Fedora, where Podman is the default.
 
-The decision depends on your role and workload, not on which tool "wins."
-
-**Choose Docker if:** you're a developer building and testing applications locally, your team relies on Docker Compose, or you need the broadest ecosystem compatibility. The licensing cost is manageable for most organizations, and the productivity gains are real.
-
-**Choose Podman if:** security and rootless operation are priorities, you're running containers on Linux servers without Kubernetes, or you want to avoid Docker Desktop licensing. Podman is also a strong fit for CI/CD pipelines where daemonless execution simplifies sandboxing.
-
-**Choose containerd if:** you're operating Kubernetes clusters, building a container platform, or need a minimal, embeddable runtime. This isn't really a "choice" for most Kubernetes users — it's the default.
-
-Many organizations use all three: Docker on laptops, Podman or Docker in CI, and containerd in production clusters. That's not indecision — it's matching tools to contexts.
+**Choose containerd if:**
+- You're running Kubernetes and want the standard, minimal runtime.
+- You need maximum performance and minimal overhead at scale.
+- You're building a platform where the runtime is an implementation detail, not a user-facing tool.
+- You want a small, auditable attack surface in production.
 
 ## A Note on Security and Supply Chain
 
-Regardless of runtime, 2025's biggest container concern is supply chain security. Image signing (Sigstore/cosign), SBOM generation, and vulnerability scanning matter more than the runtime choice itself. All three tools support OCI image standards, so signed images and SBOMs work across them. Docker Scout, Podman's integration with Red Hat's tooling, and containerd's registry support all accommodate modern supply chain practices.
-
-One practical tip: if you're migrating from Docker to Podman, audit your CI pipelines for hardcoded `/var/run/docker.sock` references. Podman's Docker-compatible socket (`podman system service`) can bridge the gap, but explicit configuration is usually cleaner.
+All three support image signing and verification through the Open Container Initiative ecosystem, and all three can consume OCI-compliant images. The security difference isn't the runtime itself—it's the default configuration. Docker's root daemon and Podman's rootless design represent genuinely different risk profiles, and that matters more than benchmark numbers in most threat models.
 
 ## The Bottom Line
 
-There's no single "best" container runtime in 2025 — there's a best fit for each layer of your stack. Docker remains the developer's default for its polish and ecosystem. Podman is the strongest choice when rootless security and daemonless simplicity matter. containerd is the invisible standard powering production Kubernetes.
+There's no winner-take-all answer here. Docker remains the best default for developer experience and local workflows. Podman is the stronger choice when security posture and open-source licensing drive the decision. containerd is the right runtime for production orchestration, and it's already running under most of the containers you deploy today.
 
-Pick based on where you sit in the stack: developer laptop, CI pipeline, or production cluster. And don't feel pressure to standardize on one — the OCI standards that all three implement mean your images and workflows stay portable regardless.
+The smartest move in 2025 is to stop treating this as a single choice. Use Docker or Podman on developer machines, run containerd in your clusters, and standardize on OCI images so your workloads move cleanly between them. The runtime is a detail—your images and workflows are the assets worth protecting.
